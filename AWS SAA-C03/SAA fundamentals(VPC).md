@@ -1106,7 +1106,7 @@
 - 앞서 VPC Peering과 비교하여 설명한 적이 있음
 - 여러 VPC, Site-to-Site VPN, DX Gateway 등을 중앙에서 연결하는 네트워크 허브
 - VPC 간 통신 및 온프레미스와 여러 VPC 간 통신을 중앙에서 관리할 수 있음
-- VPC Peering의 복잡한하고 비효율적인 연결 방식을 대체할 수 있음
+- VPC Peering의 복잡하고 비효율적인 연결 방식을 대체할 수 있음
 - 시험 단서: 수많은 VPC와 온프레미스 네트워크를 중앙에서 연결 -> Transit Gateway
 
 # 한 눈에 비교하기
