@@ -71,6 +71,10 @@
   - 자주 접근하지 않는 아카이브 데이터
   - 검색에 수분에서 수시간을 허용할 수 있음
   - 데이터를 조회하기 전에 Restore 작업 필요
+  대표적인 검색 옵션:
+    - Expedited: 검색 소요시간 1~5분
+    - Standard: 검색 소요시간 3~5시간
+    - Bulk: 검색 소요시간 5~12시간
 
 ⑦ S3 Glacier Deep Archive
   - 매우 장기적인 데이터 보관
@@ -98,3 +102,227 @@
 - 몇 시간 기다려도 되며 장기 보관해야 한다 → Glacier Flexible Retrieval
 - 수십 시간 기다려도 되며 가장 저렴한 장기 보관이 중요하다 → Deep Archive
 
+최소 보관 기간 암기 tip
+- Standard나 Intelligent Tiering -> 없음
+- IA가 붙은 서비스 -> 30일
+- Glacier가 붙은 서비스 -> 90일, Deep Archive만 예외적으로 180일
+
+# IAM Policies, Bucket Policies and ACLs
+1. IAM Policy
+  - 사용자, 그룹, 역할 등의 IAM Identity에 부여하는 정책
+예시: IAM Role에 S3 객체를 읽을 권한 부여
+{
+  "Effect": "Allow",
+  "Action": "s3:GetObject",
+  "Resource": "arn:aws:s3:::my-bucket/*"
+}
+
+2. Bucket Policy
+  - S3 Bucket 자체에 연결하는 Resource-based Policy
+  - 특정 IAM 사용자나 Role뿐만 아니라 다른 AWS 계정, 특정 서비스 등에 버킷 접근 권한을 부여할 수 있음
+예시:다른 AWS 계정의 IAM Role에 버킷 접근 권한을 부여하는 경우
+
+{
+  "Effect": "Allow",
+  "Principal": {
+    "AWS": "arn:aws:iam::123456789012:root"
+  },
+  "Action": "s3:GetObject",
+  "Resource": "arn:aws:s3:::my-bucket/*"
+}
+Principal -> 어떤 주체에게 권한을 부여할 것인지 명시
+
+3. ACL(Access Control List)
+버킷 또는 개별 객체에 대한 접근 권한을 부여하는 방식
+과거에는 다른 AWS 계정에 객체 접근 권한을 부여하는데 자주 사용되었지만, 현재는 Bucket Policy나 IAM Policy를 사용하는 방식이 권장되어 Legacy 서비스로 분류되기도 함
+- 관련 최신 정보
+  - 신규 S3 버킷은 기본적으로 ACL이 비활성화되어 있음
+  - S3 Object Ownership의 Bucket owner enforced 설정을 사용하면 ACL이 비활성화 됨
+  - ACL이 비활성화되면 접근 권한은 IAM Policy 및 Bucket Policy 등의 정책으로 관리함
+
+SAA 시험 핵심
+1. 다른 AWS 계정에 S3 Bucket 접근 권한을 부여해야 한다 → Bucket Policy 고려.
+2. 특정 IAM Role이 S3 객체를 읽도록 해야 한다 → IAM Policy 고려.
+3. ACL을 사용하지 않는 최신 S3 환경을 구성한다 → Bucket owner enforced.
+4. 명시적 Deny는 Allow보다 우선한다.
+
+# S3 Versioning
+Versioning은 동일한 객체의 여러 버전을 보관하는 기능
+ex. Versioning 활성화 상태인 경우
+1. Version 1
+   (최초 업로드)
+2. Version 2
+   (새로운 파일로 덮어쓰기)
+3. Version 3
+   (다시 수정된 파일 업로드)
+현재 객체 = Version 3
+이전 Version 1, 2도 보존되어 필요할 때 복구할 수 있음.
+
+핵심 특징
+- 객체를 덮어쓰면 새로운 Version ID가 생성됩니다.
+- 이전 버전은 유지됩니다.
+- 실수로 객체를 삭제하면 Delete Marker가 생성됩니다.
+- Delete Marker를 제거하면 이전 버전이 다시 보일 수 있습니다.
+- 특정 버전을 지정하여 복구할 수 있습니다.
+
+반드시 기억할 것
+- Versioning은 완전한 백업 또는 재해 복구 수단과 동일하지 않습니다.
+- 같은 버킷 안에 여러 버전이 존재하기 때문에 버킷 자체의 손실이나 특정 보안 사고에 대비하려면 Replication, Backup 등 다른 수단도 고려해야 합니다.
+- 또한 Versioning은 한 번 활성화한 뒤 완전히 비활성화하는 것이 아니라 Suspended 상태로 변경합니다. 기존 버전은 그대로 남아 있습니다.
+
+# S3 Replication and Lifecycle Rules
+두 기능 모두 데이터 관리와 비용 최적화에 사용되지만 목적이 다릅니다.
+
+1. Replication
+Replication은 한 S3 Bucket의 객체를 다른 S3 Bucket으로 자동 복제하는 기능입니다.
+
+주요 유형:
+- CRR (Cross-Region Replication): 서로 다른 Region 간 복제
+- SRR (Same-Region Replication): 동일 Region 내 복제
+
+요구사항	선택
+다른 Region에 데이터 복제	-> CRR
+동일 Region 내 다른 버킷에 복제	-> SRR
+재해 복구를 위한 다른 Region 데이터 보관	-> CRR
+다른 계정의 S3 Bucket에 데이터 복제	 -> Cross-account Replication
+
+Replication의 필수 조건
+1. **Source Bucket에서 Versioning 활성화.**
+2. **Destination Bucket에서도 Versioning 활성화.**
+3. Replication을 위한 IAM Role 설정.
+4. 대상 버킷에 복제 권한 부여.
+
+추가로 중요한 사항:
+- 기본적인 Replication 규칙은 설정 이후 새로 생성되는 객체에 적용됩니다.
+- 기존 객체까지 복제하려면 S3 Batch Replication을 고려해야 합니다.
+- SSE-KMS로 암호화된 객체를 복제할 경우 KMS 권한과 복제 설정이 추가로 필요합니다.
+- Delete Marker 복제는 별도 설정이 필요한 경우가 있습니다.
+
+**Replication은 Versioning을 기반으로 작동합니다. Versioning이 활성화되어 있지 않은 버킷에서는 Replication을 구성할 수 없습니다.
+
+2. Lifecycle Rules
+Lifecycle Rules는 객체의 보관 기간이나 상태에 따라 자동으로 이동하거나 삭제하는 기능
+대표적인 두 가지 작업:
+- Transition: 객체를 다른 Storage Class로 이동.
+- Expiration: 객체를 삭제하거나 만료 처리.
+
+Lifecycle Rule 예시
+1. 생성 직후 = S3 Standard
+2. 30일 경과 = S3 Standard-IA
+3. 90일 경과 = S3 Glacier Flexible Retrieval
+4. 365일 경과 = Expiration
+
+시험 판단 기준
+- 다른 Region에 데이터 사본을 보유해야 한다 → CRR
+- 동일 Region의 다른 버킷에 복제해야 한다 → SRR
+- 일정 기간 후 저렴한 스토리지로 자동 이동해야 한다 → Lifecycle Transition
+- 일정 기간 후 자동 삭제해야 한다 → Lifecycle Expiration
+
+# S3 MFA Delete
+Versioning이 활성화된 버킷에서 객체의 영구 삭제나 Versioning 상태 변경을 보호하기 위한 추가 보안 기능
+
+주요 기능
+다음 작업을 수행할 때 MFA 인증이 요구됩니다.
+1. 객체의 특정 Version을 영구 삭제하는 작업
+2. Versioning 상태를 변경하는 작업
+중요한 구분:
+- 일반적인 객체 삭제 요청은 Delete Marker를 생성할 수 있습니다.
+- MFA Delete는 특정 Version을 영구적으로 삭제하는 행위를 보호합니다.
+- MFA Delete는 Versioning이 활성화된 버킷에서 사용합니다.
+- AWS Management Console에서는 MFA Delete를 활성화할 수 없으며 CLI 또는 API를 사용해야 합니다.
+- Lifecycle Configuration과 함께 사용할 수 없습니다.
+
+# S3 Encryption(암호화)
+S3 암호화는 크게 저장 데이터 암호화와 전송 데이터 암호화로 구분합니다.
+- Encryption at Rest: 저장된 데이터 암호화
+- Encryption in Transit: 네트워크를 통해 전송되는 데이터 암호화
+
+1. Server-side Encryption
+① SSE-S3
+  - S3가 암호화 키를 관리.
+  - AWS가 자동으로 암호화 및 복호화.
+  - 별도의 KMS 키 관리 불필요.
+  - 현재 S3의 신규 객체는 기본적으로 SSE-S3 방식으로 암호화됩니다.
+② SSE-KMS
+  - AWS KMS의 Customer Managed Key 또는 AWS Managed Key 사용 가능.
+  - 키 접근 권한을 세밀하게 관리할 수 있음.
+  - KMS API 호출에 따른 비용 발생 가능.
+  - KMS Key Policy와 IAM Policy 권한이 중요함.
+③ DSSE-KMS
+  - 이중 계층 서버 측 암호화.
+  - 두 개의 독립적인 암호화 계층을 사용.
+  - 특정 규제 및 보안 요구사항에 적합.
+④ SSE-C
+  - 고객이 암호화 키를 직접 제공.
+  - AWS는 키를 영구 저장하지 않음.
+  - 객체를 읽거나 쓸 때 고객이 키를 제공해야 함.
+
+2. Client-Side Encryption
+S3에 업로드하기 전에 클라이언트 측에서 데이터를 암호화하는 방식입니다.
+  - 고객이 직접 암호화 및 복호화 수행.
+  - 암호화된 데이터가 S3에 저장됨.
+  - AWS는 원본 데이터를 복호화할 수 없음.
+
+# Multipart Upload & Glacier Select
+1. Multipart Upload
+Multipart Upload는 하나의 큰 객체를 여러 부분으로 나누어 업로드하는 기능입니다.
+
+장점
+1. 여러 Part를 병렬로 업로드하여 전송 성능 향상.
+2. 특정 Part의 업로드 실패 시 해당 Part만 재전송 가능.
+3. 대용량 객체 업로드에 적합.
+주요 기준:
+- 단일 PUT 업로드는 최대 5GB.
+- Multipart Upload는 최대 5TB 객체까지 지원.
+- Part 크기는 일반적으로 5MB~5GB이며 마지막 Part는 5MB 미만이어도 됩니다.
+- 대용량 파일은 Multipart Upload를 사용하는 것이 권장됩니다.
+
+시험에서의 핵심
+- 대용량 파일을 안정적이고 빠르게 업로드해야 한다 → Multipart Upload.
+- 참고로 다운로드 성능이나 글로벌 업로드 가속화가 문제의 핵심이라면 S3 Transfer Acceleration도 함께 검토해야 합니다.
+
+2. Glacier Select
+Glacier Select는 아카이브 데이터 전체를 복원하지 않고 데이터 일부만 검색하는 기능입니다.
+
+예를 들어 매우 큰 CSV 파일이 Glacier에 저장되어 있다고 가정하겠습니다.
+
+일반적인 방식은 다음과 같습니다.
+1. Glacier 객체를 Restore.
+2. 복원된 객체 전체를 다운로드.
+3. 필요한 데이터만 추출.
+Glacier Select를 이용하면 특정 SQL 표현식을 사용하여 필요한 데이터만 검색할 수 있습니다.
+- 핵심 목적: 전체 데이터를 복원하지 않고 필요한 부분만 조회하여 데이터 검색 비용과 처리 부담을 줄이는 것. 다만 이 기능은 현재의 S3 아카이브 클래스 선택에서 가장 먼저 고려해야 할 기능은 아닙니다. 시험에서는 Glacier의 일반적인 Restore 방식과 검색 시간, 비용 차이를 우선적으로 학습하세요.
+
+# Server Access Logging
+Server Access Logging은 S3 Bucket에 들어오는 요청에 대한 상세 로그를 기록하는 기능입니다.
+
+예를 들어 다음과 같은 정보를 확인할 수 있습니다.
+  - 요청을 보낸 사용자 또는 주체
+  - 요청한 작업
+  - 요청 시간
+  - 요청 IP 주소
+  - 접근한 객체 및 응답 상태
+주요 사용 목적
+  1. 보안 감사(Audit)
+  2. 접근 기록 분석
+  3. S3 사용량 및 비용 분석
+  4. 비정상적인 접근 패턴 조사
+주의사항:
+- Source Bucket과 Destination Bucket은 분리하는 것이 좋습니다.
+- 동일 버킷에 로그를 저장하면 로그 전달 요청이 다시 로그로 기록되는 무한 루프가 발생할 수 있습니다.
+- Destination Bucket에 로그 전달을 위한 권한이 필요합니다.
+
+# CORS(Cross-Origin Resource Sharing)
+서로 다른 Origin 간의 웹 브라우저 요청을 허용하는 보안 설정
+예를 들어 다음 상황을 생각해 보겠습니다.
+- 웹사이트: https://example.com
+- S3 Bucket: https://my-bucket.s3.amazonaws.com
+- 웹 브라우저에서 example.com이 S3 객체에 접근하려고 하면 서로 다른 Origin이기 때문에 브라우저의 동일 출처 정책(Same-Origin Policy)이 적용됩니다.
+- 이때 S3 Bucket에 CORS 설정을 추가하면 허용된 Origin의 브라우저 요청을 처리할 수 있습니다.
+
+시험 주의 사항
+CORS는 S3 접근 권한을 부여하는 기능이 아닙니다.
+따라서 CORS 설정을 허용했다고 해서 익명 사용자나 외부 웹사이트에 객체 접근 권한이 자동으로 생기는 것이 아닙니다.
+- IAM Policy 및 Bucket Policy: S3 접근 권한 결정
+- CORS: 브라우저의 교차 출처 요청 허용 여부 결정
+따라서 S3에 대한 접근 권한이 없으면 CORS 설정만으로 객체를 가져올 수 없습니다.
