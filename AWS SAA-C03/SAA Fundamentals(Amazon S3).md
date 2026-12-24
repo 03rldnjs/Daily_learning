@@ -1,7 +1,7 @@
 # Amazon S3
 - 학습 우선 순위
   1. S3 Storage class, Bucket Policy and IAM Policy, Versioning, Replication, Lifecycle, Encryption
-  2. MFA Delete, Multipart Upload, CORS, Server Access Logging
+  2. MFA Delete, Multipart Upload, CORS, Server Access Logging, S3 Data consistency model
   3. Glacier Select, S3 Object Lambda
 
 # Amazon S3란?
@@ -326,3 +326,22 @@ CORS는 S3 접근 권한을 부여하는 기능이 아닙니다.
 - IAM Policy 및 Bucket Policy: S3 접근 권한 결정
 - CORS: 브라우저의 교차 출처 요청 허용 여부 결정
 따라서 S3에 대한 접근 권한이 없으면 CORS 설정만으로 객체를 가져올 수 없습니다.
+
+# S3 데이터 일관성 모델 (Data Consistency Model)
+
+강력한 읽기 후 쓰기 일관성 (Strong Read-After-Write Consistency)
+- 2020년 12월부터 Amazon S3에 적용된 데이터 일관성 모델
+- 객체를 생성(PUT), 수정(Overwrite), 삭제(DELETE)한 작업이 성공하면 이후 GET 및 LIST 요청에서 변경 사항을 즉시 확인할 수 있음
+- 객체의 메타데이터 및 태그 등 관련 작업에도 강한 일관성이 적용됨
+- **과거의 최종 일관성(Eventual Consistency) 모델을 대체함**
+
+주의 사항
+- 동시 쓰기로 인한 충돌이나 데이터 변경 사항을 자동으로 병합해 주지는 않음
+- 여러 클라이언트가 동일한 객체를 동시에 수정하는 상황에서는 조건부 쓰기(Conditional Writes) 등을 통해 동시 수정 제어를 고려해야 함
+- 객체 작업의 일관성과 버킷 설정 변경의 일관성은 구분해야 함
+
+시험 핵심 포인트
+- S3는 객체 생성·수정·삭제 이후 강한 읽기 후 쓰기 일관성을 제공함
+- 업로드 직후 GET 요청을 수행해도 최신 객체를 확인할 수 있음
+- LIST 요청에서도 변경된 객체 목록을 확인할 수 있음
+- 과거의 S3 최종 일관성 모델을 현재 S3의 기본 동작으로 설명하면 안 됨
