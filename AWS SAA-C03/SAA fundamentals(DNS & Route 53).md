@@ -351,6 +351,67 @@ Region A       Region B
                v
      2개 이상 정상이라면 Healthy
       - 여러 엔드포인트 중 일정 개수 이상이 정상인지 판단할 때 사용 가능
-3. CloudWatch Alarm Health Check
-   - CloudWatch Alarm의 상태를 기반으로 Health Check 수행
-   - ex. 애플리케이션의 CPU 사용률이 지나치게 높아지는 상황을 CloudWatch Alarm으로 감지하고, 해당 상태를 Route 53의 Health Check와 연동할 수 있음
+  3. CloudWatch Alarm Health Check
+     - CloudWatch Alarm의 상태를 기반으로 Health Check 수행
+     - ex. 애플리케이션의 CPU 사용률이 지나치게 높아지는 상황을 CloudWatch Alarm으로 감지하고, 해당 상태를 Route 53의 Health Check와 연동할 수 있음
+
+3. Health Check와 Failover(Policy)의 관계
+   - 예시 상황
+   - 한 기업이 미국 동부 리전에서 Primary 애플리케이션을 운영하고, 미국 서부 리전에 Secondary 애플리케이션을 운영함
+   - 요구사항
+     - 평상시에는 미국 동부 리전 사용
+     - 미국 동부 리전에 장애가 발생하면 미국 서부 리전으로 전환
+     - 장애가 복구되면 다시 Primary 사용
+     -         Route 53
+                   |
+              Health Check
+                   |
+          -------------------
+          |                 |
+       Primary           Secondary
+       US-East            US-West
+          |                 |
+          v                 v
+         ALB               ALB
+     - 작동 방식
+       - Primary 정상 -> Primary Record 응답
+       - Primary 비정상 -> Secondary Record 응답
+       - Primary 복구 -> 다시 Primary Record 응답 가능
+       - 단, DNS 캐싱 때문에 모든 사용자의 전환이 즉시 이루어지는 것은 아님
+4. Health Check와 Evaluate Target Health의 차이
+   - Health Check
+     - 방식: 지정한 엔드포인트 등을 직접 모니터링
+     - 설정: Health Check 생성 후 Record에 연결
+     - 활용: 일반 엔드포인트 상태 확인
+     - 대표 사례: EC2 웹 서버, 사용자 정의 엔드포인트
+   - Evaluate Target Health
+     - 방식: Alias 대상 AWS 리소스의 상태 평가
+     - 설정: Alias Record에서 설정
+     - 활용: AWS 리소스 상태에 따른 라우팅
+     - 대표 사례: ALB Alias
+   - 시험 판단 방법
+     - EC2 웹 서버의 특정 URL이 정상인지 확인 -> Health Check
+     - ALB Alias의 대상 상태를 반영 -> Evaluate Target Health
+     - Primary 장애 시 Secondary로 전환 -> Failover Routing + 적절한 Health Check 설정
+
+# Route 53 Resolver(추가 기능 / 중요도 비교적 낮음)
+  - VPC 내부에서 DNS Query를 처리하고, AWS 네트워크과 온프레미스 네트워크 사이의 DNS 조회를 연결하는 기능(Hybrid Cloud 환경에서 중요)
+  - Inbound Endpoint
+     - 온프레미스 네트워크에서 AWS VPC 내부의 DNS Resolver로 DNS Query를 전달할 때 사용
+     - 온프레미스 -> VPC 내부(VPC로 들어가므로 Inbound)
+  - Outbound Endpoint
+     - AWS VPC에서 온프레미스 네트워크의 DNS Server로 DNS Query를 전달할 때 사용
+     - VPC -> 온프레미스 네트워크(VPC에서 나가므로 Outbound)
+  - Resolver Rules
+     - 특정 도메인에 대한 DNS Query를 어디로 전달할 것인지 규칙을 지정
+     - internal.company.com
+                |
+                v
+          Resolver Rule
+                |
+                v
+      On-premises DNS Server
+  - 시험 판단 기준
+    - 온프레미스 -> AWS DNS 조회: Inbound Endpoint
+    - AWS VPC -> 온프레미스: Outbound Endpoint
+    - 특정 도메인에 대한 DNS Query 전달 규칙: Resolver Rule
