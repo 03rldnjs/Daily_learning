@@ -126,4 +126,122 @@ SAA 사례형 문항 판단 기준
           - 대규모 순차적 데이터 처리
           - 비용을 최소화해야 하는 HDD 기반 워크로드
         - 단, sc1은 SSD보다 성능이 낮으며 부트 볼륨으로 사용할 수 없음
-     5. 
+   - 시험 구분 방법
+     - 일반적인 워크로드 -> gp3
+     - 높은 IOPS -> io2
+     - 높은 Throughput 및 순차적 처리 -> st1
+     - 낮은 비용과 낮은 접근 빈도 -> sc1
+3. EBS Copying, sharing and Encryption
+   1. EBS Volume Sharing
+      - 기본적으로 하나의 EBS Volume은 한 번에 하나의 EC2 인스턴스에 연결하여 사용함
+      - 다만 EBS Multi-Attach라는 예외가 존재
+      - io1 또는 io2 Volume은 Multi-Attach 기능을 통해 동일한 AZ에 있는 여러 EC2 인스턴스에 동시에 연결할 수 있음(하나의 EBS를 여러 EC2 인스턴스에 동시 연결)
+      - 대표적 특징
+        - 여러 EC2 인스턴스에서 하나의 Volume에 접근
+        - 동일한 AZ 내에서 사용
+        - Multi-Attach가 지원되는 io1/io2 Volume에서 사용(모든 EBS 유형에서 지원되는 것이 아님)
+        - 클러스터 인식 파일 시스템 및 애플리케이션 수준의 동시 접근 제어가 필요할 때 사용
+      - 단, Multi-Attach가 여러 EC2에서 일반적인 파일 시스템을 안전하게 공유하도록 자동으로 만들어 주는 기능은 아님
+      - 일반적인 파일 공유가 목적이라면 EFS가 더 적합
+   2. EBS Snapshot
+      - EBS Volume의 특정 시점 데이터를 백업하는 기능
+      - 핵심 특징
+        - EBS Volume의 백업 생성
+        - Incremental Backup 방식 (증분식 저장)
+        - Snapshot을 통해 다른 AZ에서 새로운 Volume 생성 가능
+        - 다른 리전으로 복사 가능
+        - 다른 AWS 계정과 공유 가능
+      - Incremental Backup(증분식 백업)이란?
+        - 첫 번째 Snapshot은 기존 데이터의 백업을 생성함
+        - 이후 Snapshot에서는 이전 Snapshot 이후 변경된 블록을 중심으로 저장
+        - Day 1: Snapshot A
+          └── 초기 데이터 백업
+          Day 2: Snapshot B
+          └── 변경된 데이터 백업
+          Day 3: Snapshot C
+          └── 추가 변경 데이터 백업
+        - 매번 전체 데이터를 다시 저장하는 것이 아니라 변경된 블록만 저장하는 방식이라 더 효율적임
+        - 또한 이전 Snapshot을 삭제하더라도 다른 Snapshot의 복구 가능성이 자동으로 사라지지 않음
+   3. EBS Encryption
+      - EBS는 AWS KMS를 활용하여 암호화할 수 있음
+      - 암호화 대상
+        - EBS Volume에 저장된 데이터
+        - Volume과 EC2 사이의 데이터 전송
+        - Snapshot
+        - Snapshot에서 생성되는 암호화 Volume
+      - EBS 암호화의 주요 특징
+        1. KMS Key를 활용한 암호화
+        2. 암호화된 Snapshot 생성
+        3. 암호화된 Snapshot을 복사할 때 다른 KMS Key 사용 가능
+        4. 암호화된 Snapshot에서 새로운 암호화 Volume 생성 가능
+      - 기존에 암호화되지 않았던 EBS를 암호화하려면?
+        - 만들 때 암호화되지 않았던 EBS에 암호를 설정할 수는 없음
+        - 따라서 동일한 데이터를 지닌 EBS가 암호화되기를 원한다면 Snapshot을 암호화한 후 새 EBS를 생성하는 방법밖에 없음(이렇게 만들면 EBS가 암호화된 상태가 됨)
+        - 절차
+        - Unencrypted EBS Volume
+                   ↓
+            Create Snapshot
+                   ↓
+      Copy Snapshot with Encryption
+                   ↓
+          Encrypted Snapshot
+                   ↓
+          Create New EBS Volume
+                   ↓
+         Encrypted EBS Volume
+   4. EBS Snapshots and DLM(Data Lifecycle Manager)
+      - DLM은 EBS Snapshot 및 AMI의 생성과 보존을 자동화하는 기능
+      - 백업 정책을 설정해 둔 후 자동으로 백업을 관리하는 서비스
+      - DLM 주요 기능
+        - EBS Snapshot 자동 생성
+        - Snapshot 보존 기간 관리
+        - 오래된 Snapshot 자동 삭제
+        - AMI 생성 및 관리 정책 지원
+      - 예시
+      - Snapshot Policy
+        Frequency(생성 빈도): Every 24 hours
+        Retention(보관 기간): 7 days
+        결과:
+        매일 Snapshot 생성
+        7일이 지난 Snapshot은 정책에 따라 정리
+      - DLM과 AWS Backup의 차이
+        - DLM은 EBS Snapshot 및 AMI 수명 주기 관리에 집중하는 반면, AWS Backup은 여러 AWS 서비스의 백업을 중앙에서 관리함
+        - 시험 판단 기준
+          - EBS Snapshot 자동 생성 및 보존 정책 -> DLM
+          - 여러 AWS 서비스의 백업을 중앙에서 통합 관리 -> AWS Backup
+   5. EC2 Instance Store Volumes
+      - EC2 호스트에 **물리적으로** 연결된 로컬 스토리지
+      - 특징
+        - EC2 호스트에 **직접 연결된 로컬 스토리지**
+        - **매우 높은 I/O 성능** 제공 가능
+        - **EC2 인스턴스 유형에 따라 제공 여부 및 용량이 다름**
+        - 인스턴스 수명과 하드웨어 장애에 종속됨
+        - 장기적인 데이터 보관 용도로 적합하지 않음
+        - EC2가 stop되면  Instance Store에 있던 데이터도 손실됨(reboot에서는 데이터 유지)
+      - 사용 상황
+        - 임시 캐시
+        - 버처
+        - 임시 데이터 처리
+        - 분산 처리 시스템의 임시 작업 공간
+        - 재생성할 수 있는 데이터
+      - 대규모 데이터 처리 과정에서 임시 파일을 빠르게 읽고 써야 한다면 Instance Store 사용이 유리할 수 있음
+   6. Using RAID with EBS(3순위 중요도)
+      - 여러 디스크를 하나의 논리적 스토리지처럼 구성하는 기술
+      - RAID 0과 RAID 1로 구분됨
+        1. RAID 0 - Striping
+           - 여러 디스크에 데이터를 분산하여 저장
+           - 2개의 EBs Volume을 RAID 0으로 구성하면 데이터를 분산하여 읽고 쓸 수 있음
+           - 특징
+             - 성능 향상
+             - 여러 Volume의 IOPS 및 Throughput을 결합
+             - 장애 허용 기능 없음
+             - Volume 하나라도 장애가 발생하면 전체 데이터에 문제가 발생할 수 있음
+        2. RAID 1 - Mirroring
+           - 동일한 데이터를 여러 디스크에 복제하여 저장
+           - 특징
+             - 데이터 중복성 확보
+             - 하나의 Volume 장애에 대비 가능
+             - 쓰기 성능은 일반적으로 RAID 0보다 불리한 편
+             - 동일한 데이터를 여러 Volume에 저장하므로 저장 공간 효율이 낮음
+        - ex. 100GB EBS Volume 2개를 사용한다면 RAID 0은 총 200GB 사용 가능하고 RAID 1은 총 100GB 사용 가능함
+        - 성능 향상을 원하면 RAID 0, 데이터 복제와 디스크 장애 대응을 원하면 RAID 1
