@@ -96,6 +96,12 @@
      - EFS Mount Target SG: 인바운드 NFS TCP 2049를 EC2 SG에서 허용
      - 시험에서 EFS 연결이 되지 않는 문제를 제시한다면 TCP 2049와 SG 설정을 떠올리면 됨
 
+7. EFS 접근 제어 체계
+   - 네트워크 접근 제어 → Security Group / Network ACL
+   - AWS 리소스 접근 제어 → IAM
+   - 파일 및 디렉터리 접근 제어 → POSIX Permissions(User and Group-level Permissions)
+   - 애플리케이션별 접근 경로 및 사용자 강제 지정 → EFS Access Point
+
 # Amazon FSx
 1. Amazon FSx란?
    - AWS에서 제공하는 완전관리형 파일 시스템 서비스
@@ -125,6 +131,7 @@
      - Microsoft **Active Directory**
      - **Windows** File Server migration
      - Shared **Windows** file system
+     - NTFS(Microsoft Windows에서 사용하는 대표적인 파일 시스템)
 3. FSx for Lustre
    - 고성능 병렬 파일 시스템
    - 대규모 데이터를 매우 빠르게 처리해야 하는 환경에서 사용
