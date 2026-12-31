@@ -161,7 +161,7 @@ SAA 사례형 문항 판단 기준
           Day 3: Snapshot C
           └── 추가 변경 데이터 백업
         - 매번 전체 데이터를 다시 저장하는 것이 아니라 변경된 블록만 저장하는 방식이라 더 효율적임
-        - 또한 이전 Snapshot을 삭제하더라도 다른 Snapshot의 복구 가능성이 자동으로 사라지지 않음
+        - 또한 이전 Snapshot을 삭제하더라도 다른 Snapshot의 복구 가능성에 영향을 미치지 않음(Day 1의 Snapshot A를 삭제해도 Snapshot B와 C는 그대로 복구 가능함)
    3. EBS Encryption
       - EBS는 AWS KMS를 활용하여 암호화할 수 있음
       - 암호화 대상
