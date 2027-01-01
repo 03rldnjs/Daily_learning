@@ -16,7 +16,7 @@
      - 여러 AZ에 걸쳐 데이터를 중복 저장
      - 하나의 AZ에 장애가 발생해도 다른 AZ를 통해 접근 가능
      - 높은 가용성과 내구성이 필요한 환경에 적합
-     - 일반적으로 권장되는 궛ㅇ
+     - 일반적으로 권장되는 구성
    - One Zone
      - 하나의 AZ에 데이터 저장
      - Regional보다 비용 효율적인 선택지
@@ -25,6 +25,7 @@
    - 시험 판단 기준
      - Multi-AZ, High Availability, AZ 장애 대응 -> Regional
      - Single AZ, 비용 절감, 낮은 가용성 요구 -> One Zone
+   + EFS는 Regional Service지만, inter-region VPC peering connection을 통해 타 리전에서도 접근 가능하게 만들 수 있음
 3. EFS Performance Modes
    1. General Purpose
       - 작업당 지연 시간이 낮음
