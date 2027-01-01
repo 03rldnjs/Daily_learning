@@ -121,7 +121,7 @@
      - Windows 기반 애플리케이션과 호한
      - 여러 Windows 서버에서 파일 공유 가능
    - 대표적 사용 사례
-     - Windows 파일 서버 마이그레이션
+     - **Windows 파일 서버 마이그레이션**
      - 기업 내 부서별 파일 공유
      - Windows 기반 애플리케이션
      - 사용자 홈 디렉터리
@@ -133,6 +133,7 @@
      - **Windows** File Server migration
      - Shared **Windows** file system
      - NTFS(Microsoft Windows에서 사용하는 대표적인 파일 시스템)
+     - DFS(Windows 환경에서 사용하는 분산 파일 시스템 기술) 기반 파일 공유
 3. FSx for Lustre
    - 고성능 병렬 파일 시스템
    - 대규모 데이터를 매우 빠르게 처리해야 하는 환경에서 사용
