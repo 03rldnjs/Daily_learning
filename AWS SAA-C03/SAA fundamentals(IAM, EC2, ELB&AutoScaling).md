@@ -1073,3 +1073,23 @@
   - NLB 특이 사항
     - TLS Listener(TLS Termination): NLB가 TLS를 종료하고 복호화
     - TCP Listener(443)(TLS Pass-through): TLS를 복호화하지 않고 암호화된 트래픽을 EC2로 전달(클라이언트와 EC2가 직접 TLS 연결을 맺음) -> End-to-End Encryption의 대표적 형태로 볼 수 있음
+
+# Load Balancer 선택 기준
+1. Application Load Balancer(Layer 7)
+- HTTP/HTTPS 트래픽
+- Content-based Routing
+- Path-based / Host-based Routing
+- HTTP Header / Query String 기반 라우팅
+- 마이크로서비스 및 컨테이너 환경
+
+2. Network Load Balancer(Layer 4)
+- TCP / UDP / TLS 트래픽
+- 초고성능 및 저지연
+- 대규모 연결 처리
+- 정적 IP 주소 지원
+- 클라이언트 IP 보존
+
+3. Gateway Load Balancer(Layer 3)
+- 네트워크 트래픽 전달
+- 방화벽 및 침입 탐지 시스템 등 가상 어플라이언스 배포
+- GENEVE 프로토콜
