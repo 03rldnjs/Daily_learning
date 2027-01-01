@@ -229,3 +229,24 @@
     - Long-term backup
     - Replace physical tapes
     - Archive backup data
+
++ 파일 시스템 및 스토리지 기술 용어 모음
+  - NTFS(New Technology File System): Windows 기본 파일 시스템 -> FSx for Windows 관련
+  - NFS(Network File System): Linux/Unix 환경의 네트워크 파일 공유 -> EFS
+  - Lustre: 대규모 데이터 처리, HPC -> FSx for Lustre
+  - ONTAP: 기업용 파일 스토리지, 데이터 관리: FSx for NetApp ONTAP
+  - ZFS(Zettabyte File System): 데이터 무결성, Snapshot 등 -> FSx for OpenZFS
+  - POSIX(Portable Operating System Interface): Unix/Linux 계열 표준 인터페이스 및 권한 체계 -> EFS
+
++ 네트워크 파일 공유 프로토콜
+  - SMB(Server Message Block): Windows 파일 공유 -> FSx for Windows
+  - NFS(Network File System): Linux/Unix 파일 공유 -> EFS
+  - iSCSI(Internet Small Computer Systems Interface): 네트워크 기반 Block Storage -> Volume Gateway
+  - Lustre Protocol: HPC, 병렬 파일 처리 -> FSx for Lustre
+
++ Storage Gateway 관련 용어
+  - iSCSI: IP 네트워크를 통한 블록 스토리지 접근 프로토콜 -> Volume Gateway
+  - VTL(Virtual Tape Library): 가상 테이프 라이브러리 -> Tape Gateway
+  - Cached Volume: 주요 데이터는 S3, 자주 쓰는 데이터는 로컬 캐시
+  - Stored Volume: 주요 데이터는 온프레미스, AWS에 백업
+  - NFS / SMB: 네트워크 파일 공유 프로토콜 -> File Gateway
