@@ -173,6 +173,8 @@
   1. AMI(Amazon Machine Image): 서버의 템플릿/붕어빵 틀(OS 종류 + 사전 설치된 소프트웨어)
      - AMI를 사용하여 EC2를 복제하거나 다른 리전으로 이전 가능(타 계정으로)
      - 스냅샷을 기반으로 AMI 구성 가능
+     - AMI를 다른 리전으로 복사하면 AWS가 해당 AMI에 연결된 EBS Snapshot도 그 리전으로 복사함
+     - AMI가 참조하는 Snapshot을 임의로 삭제하면 AMI 사용에 문제가 발생할 수 있음
   3. 인스턴스 유형: 서버의 사양(CPU, 메모리, 그래픽 카드 등) 결정
   4. EBS(Elastic Block Storage): EC2 인스턴스에 붙여 쓰는 가상 하드디스크
   5. 보안 그룹(Security Group): EC2를 보호하는 가상 방화벽
